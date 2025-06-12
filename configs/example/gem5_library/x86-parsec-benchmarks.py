@@ -91,7 +91,7 @@ benchmark_choices = [
 
 # Following are the input size.
 
-size_choices = ["simsmall", "simmedium", "simlarge"]
+size_choices = ["test", "simsmall", "simmedium", "simlarge"]
 
 parser = argparse.ArgumentParser(
     description="An example configuration script to run the npb benchmarks."
