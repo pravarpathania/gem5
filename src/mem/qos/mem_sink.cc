@@ -190,11 +190,17 @@ MemSinkCtrl::recvTimingReq(PacketPtr pkt)
 
     if (req_accepted) {
         // The packet is accepted - log it
-        logRequest(pkt->isRead()? READ : WRITE,
+        // logRequest(pkt->isRead()? READ : WRITE,
+        //            pkt->req->requestorId(),
+        //            pkt->qosValue(),
+        //            pkt->getAddr(),
+        //            required_entries);
+         logRequest(pkt->isRead()? READ : WRITE,
                    pkt->req->requestorId(),
                    pkt->qosValue(),
                    pkt->getAddr(),
-                   required_entries);
+                   required_entries,
+                   pkt->cpuID()); //Pravar;
     }
 
     // Check if we have to process next request event
@@ -295,11 +301,17 @@ MemSinkCtrl::processNextReqEvent()
     interface->access(pkt);
 
     // Log the response
+    // logResponse(pkt->isRead()? READ : WRITE,
+    //             pkt->req->requestorId(),
+    //             pkt->qosValue(),
+    //             pkt->getAddr(),
+    //             removed_entries, responseLatency);
     logResponse(pkt->isRead()? READ : WRITE,
                 pkt->req->requestorId(),
                 pkt->qosValue(),
                 pkt->getAddr(),
-                removed_entries, responseLatency);
+                removed_entries, responseLatency,
+                pkt->cpuID()); //Pravar
 
     // Schedule the response
     port.schedTimingResp(pkt, curTick() + responseLatency);

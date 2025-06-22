@@ -84,6 +84,9 @@ class MemCtrl : public ClockedObject
     enum BusState { READ, WRITE };
 
   protected:
+
+    std::array<uint32_t, 64> max_buffer_alloca_cpu = {};
+    std::array<uint32_t, 64> current_buffer_alloca_cpu = {}; //sneha
     /** QoS Policy, assigns QoS priority to the incoming packets */
     const std::unique_ptr<Policy> policy;
 
@@ -193,8 +196,11 @@ class MemCtrl : public ClockedObject
      * @param addr packet address
      * @param entries number of entries to record
      */
+    // void logRequest(BusState dir, RequestorID id, uint8_t _qos,
+    //                 Addr addr, uint64_t entries);
     void logRequest(BusState dir, RequestorID id, uint8_t _qos,
-                    Addr addr, uint64_t entries);
+                    Addr addr, uint64_t entries, uint8_t sneha_cpu_id);
+    //Sneha
 
     /**
      * Called upon receiving a response,
@@ -207,8 +213,11 @@ class MemCtrl : public ClockedObject
      * @param entries number of entries to record
      * @param delay response delay
      */
-    void logResponse(BusState dir, RequestorID id, uint8_t _qos,
-                     Addr addr, uint64_t entries, double delay);
+    // void logResponse(BusState dir, RequestorID id, uint8_t _qos,
+    //                  Addr addr, uint64_t entries, double delay);
+     void logResponse(BusState dir, RequestorID id, uint8_t _qos,
+                        Addr addr, uint64_t entries, double delay, uint8_t sneha_cpu_id);
+    //Pravar
 
     /**
      * Assign priority to a packet by executing

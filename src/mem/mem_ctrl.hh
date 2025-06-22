@@ -272,7 +272,7 @@ class MemCtrl : public qos::MemCtrl
 
         bool recvTimingReq(PacketPtr) override;
          //Pravar
-        // bool canAllocateBuffer(uint8_t cpu_id, uint64_t pkt_count);
+        bool canAllocateBuffer(uint8_t cpu_id, uint64_t pkt_count);
         //
 
 
@@ -810,7 +810,7 @@ class MemCtrl : public qos::MemCtrl
     //Sneha
 
     //Pravar
-    // virtual bool canAllocateBuffer(uint8_t cpu_id, uint64_t pkt_count);
+    virtual bool canAllocateBuffer(uint8_t cpu_id, uint64_t pkt_count);
     //
 
 };

@@ -51,6 +51,10 @@
 #include "mem/nvm_interface.hh"
 #include "sim/system.hh"
 
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+namespace py = pybind11;
+
 namespace gem5
 {
 
@@ -94,6 +98,7 @@ MemCtrl::MemCtrl(const MemCtrlParams &p) :
     if (p.disable_sanity_check) {
         port.disableSanityCheck();
     }
+    packetHistory.resize(num_cpus);//pravar
 }
 
 void
@@ -161,6 +166,24 @@ MemCtrl::recvAtomicBackdoor(PacketPtr pkt, MemBackdoorPtr &backdoor)
     dram->getBackdoor(backdoor);
     return latency;
 }
+//Pravar
+bool
+MemCtrl::canAllocateBuffer(uint8_t cpu_id, uint64_t pkt_count) {
+    // if (current_buffer_alloca_cpu[cpu_id] + pkt_count > max_buffer_alloca_cpu[cpu_id]) {
+    //     DPRINTF(MemCtrl, "Buffer allocation failed for CPU %d: requested %lu, "
+    //                      "current %u, max %u\n",
+    //                      cpu_id, pkt_count,
+    //                      current_buffer_alloca_cpu[cpu_id],
+    //                      max_buffer_alloca_cpu[cpu_id]);
+    //     return false;
+    // }
+    // current_buffer_alloca_cpu[cpu_id] += pkt_count;
+    // DPRINTF(MemCtrl, "Buffer allocation successful for CPU %d: requested %lu, "
+    //                  "new current %u\n",
+    //                  cpu_id, pkt_count, current_buffer_alloca_cpu[cpu_id]);
+    return true;
+}
+//Pravar
 
 bool
 MemCtrl::readQueueFull(unsigned int neededEntries) const
@@ -274,11 +297,11 @@ MemCtrl::addToReadQueue(PacketPtr pkt,
 
             //orignal
             // log packet
-            logRequest(MemCtrl::READ, pkt->requestorId(),
-                       pkt->qosValue(), mem_pkt->addr, 1);
+            // logRequest(MemCtrl::READ, pkt->requestorId(),
+            //            pkt->qosValue(), mem_pkt->addr, 1);
             // Sneha
-            //  logRequest(MemCtrl::READ, pkt->requestorId(),
-            //            pkt->qosValue(), mem_pkt->addr, 1, pkt->cpuID());
+             logRequest(MemCtrl::READ, pkt->requestorId(),
+                       pkt->qosValue(), mem_pkt->addr, 1, pkt->cpuID());
             // //Sneha
             mem_intr->readQueueSize++;
 
@@ -351,8 +374,13 @@ MemCtrl::addToWriteQueue(PacketPtr pkt, unsigned int pkt_count,
             isInWriteQueue.insert(burstAlign(addr, mem_intr));
 
             // log packet
+            // logRequest(MemCtrl::WRITE, pkt->requestorId(),
+            //            pkt->qosValue(), mem_pkt->addr, 1);
+
+            //Pravar
             logRequest(MemCtrl::WRITE, pkt->requestorId(),
-                       pkt->qosValue(), mem_pkt->addr, 1);
+                        pkt->qosValue(), mem_pkt->addr, 1, pkt->cpuID());
+            //Pravar
 
             mem_intr->writeQueueSize++;
 
@@ -410,7 +438,89 @@ MemCtrl::printQs() const
 bool
 MemCtrl::recvTimingReq(PacketPtr pkt)
 {
+    // This is where we enter from the outside world
+    // Sneha Sep4, 2024
 
+    Tick currentTime = curTick();
+    // Check if the current time has exceeded the 100ms interval
+    if (currentTime - startTime >= intervalDuration) {
+        // Process or log the current packet history
+        std::cout << "Packet history for the past 100ms:" << std::endl;
+        for (size_t cpu_id = 0; cpu_id < packetHistory.size(); ++cpu_id) {
+            std::cout << "CPU " << cpu_id << ": ";
+            for (Tick tick : packetHistory[cpu_id]) {
+                std::cout << tick << " ";
+            }
+            std::cout << std::endl;
+        }
+
+        static bool path_added = false;
+        if (!path_added) {
+            try {
+                py::module sys = py::module::import("sys");
+                sys.attr("path").attr("append")("/home/pravar/MFDFA_gem5");
+                path_added = true;
+            } catch (const std::exception &e) {
+                std::cerr << "Failed to add path to sys.path: " << e.what() << std::endl;
+                return false;
+            }
+        }
+        try {
+            // Import the Python module and function
+            py::module py_module = py::module::import("MFDFA_on_gtrace");
+            py::function final_func = py_module.attr("final_function");
+
+            // Build the Python list from our packetHistory
+            py::list py_packet_history;
+            for (size_t cpu_id = 0; cpu_id < packetHistory.size(); ++cpu_id) {
+                py::list cpu_ticks;
+                for (Tick tick : packetHistory[cpu_id]) {
+                    cpu_ticks.append(tick);
+                }
+                py_packet_history.append(cpu_ticks);
+            }
+            py::object result = final_func(py_packet_history);
+
+            // Extract 64 values from the Python result
+            std::vector<double> values = result.cast<std::vector<double>>();
+            if (values.size() != 64) {
+                std::cerr << "Expected 64 values from Python, got " << values.size() << std::endl;
+            } else {
+                std::cout << "Received 64 values from Python:" << std::endl;
+                for (double val : values) {
+                    std::cout << val << " ";
+                }
+                std::cout << std::endl;
+
+                // Update max_buffer_alloca_cpu with the returned values
+                for (size_t i = 0; i < values.size(); i++) {
+                    max_buffer_alloca_cpu[i] = static_cast<int>(values[i]);
+                }
+                std::cout << "max_buffer_alloca_cpu values:" << std::endl;
+                for (int val : max_buffer_alloca_cpu) {
+                    std::cout << val << " ";
+                }
+                std::cout << std::endl;
+            }
+        } catch (const std::exception &e) {
+            std::cerr << "Python error: " << e.what() << std::endl;
+        }
+
+        // Clear packet history and update startTime
+        for (auto &cpu_ticks : packetHistory) {
+            cpu_ticks.clear();
+        }
+        startTime = currentTime;
+    }
+
+    // Record the current tick for this CPU's packet history.
+    uint64_t cpu_id = pkt->cpuID();
+    if (cpu_id < packetHistory.size()) {
+        packetHistory[cpu_id].push_back(currentTime);
+    } else {
+        std::cerr << "Error: CPU ID out of range (" << cpu_id << ")" << std::endl;
+    }
+    //Orignal 
     // This is where we enter from the outside world
     DPRINTF(MemCtrl, "recvTimingReq: request %s addr %#x size %d\n",
             pkt->cmdString(), pkt->getAddr(), pkt->getSize());
@@ -1018,9 +1128,13 @@ MemCtrl::processNextReqEvent(MemInterface* mem_intr,
             assert(mem_pkt->readyTime >= curTick());
 
             // log the response
+            // logResponse(MemCtrl::READ, (*to_read)->requestorId(),
+            //             mem_pkt->qosValue(), mem_pkt->getAddr(), 1,
+            //             mem_pkt->readyTime - mem_pkt->entryTime);
             logResponse(MemCtrl::READ, (*to_read)->requestorId(),
                         mem_pkt->qosValue(), mem_pkt->getAddr(), 1,
-                        mem_pkt->readyTime - mem_pkt->entryTime);
+                        mem_pkt->readyTime - mem_pkt->entryTime, mem_pkt->pkt->cpuID());
+            //Pravar
 
             mem_intr->readQueueSize--;
 
@@ -1108,9 +1222,13 @@ MemCtrl::processNextReqEvent(MemInterface* mem_intr,
         isInWriteQueue.erase(burstAlign(mem_pkt->addr, mem_intr));
 
         // log the response
+        // logResponse(MemCtrl::WRITE, mem_pkt->requestorId(),
+        //             mem_pkt->qosValue(), mem_pkt->getAddr(), 1,
+        //             mem_pkt->readyTime - mem_pkt->entryTime);
         logResponse(MemCtrl::WRITE, mem_pkt->requestorId(),
                     mem_pkt->qosValue(), mem_pkt->getAddr(), 1,
-                    mem_pkt->readyTime - mem_pkt->entryTime);
+                    mem_pkt->readyTime - mem_pkt->entryTime, mem_pkt->pkt->cpuID());
+        //Pravar
 
         mem_intr->writeQueueSize--;
 

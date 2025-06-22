@@ -65,7 +65,9 @@ MemCtrl::MemCtrl(const QoSMemCtrlParams &p)
     stats(*this),
     _system(p.system)
 {
-    std::cout << "Printing from qos_memctrl " << p.qos_policy << std::endl;
+    current_buffer_alloca_cpu.fill(0);                                      //Sneha
+    max_buffer_alloca_cpu.fill(1);    
+    std::cout << "KKKKKKKKKK Printing from qos_memctrl KKKKKKKKK" << p.qos_policy << std::endl;
     // Set the priority policy
     if (policy) {
         policy->setMemCtrl(this);
@@ -90,8 +92,10 @@ MemCtrl::~MemCtrl()
 {}
 
 void
+// MemCtrl::logRequest(BusState dir, RequestorID id, uint8_t _qos,
+//                     Addr addr, uint64_t entries)
 MemCtrl::logRequest(BusState dir, RequestorID id, uint8_t _qos,
-                    Addr addr, uint64_t entries)
+                    Addr addr, uint64_t entries, uint8_t sneha_cpu_id)
 {
     // If needed, initialize all counters and statistics
     // for this requestor
@@ -108,6 +112,9 @@ MemCtrl::logRequest(BusState dir, RequestorID id, uint8_t _qos,
     if (dir == READ) {
         readQueueSizes[_qos] += entries;
         totalReadQueueSize += entries;
+        //Sneha
+        current_buffer_alloca_cpu[sneha_cpu_id] += entries;
+        //Sneha
     } else if (dir == WRITE) {
         writeQueueSizes[_qos] += entries;
         totalWriteQueueSize += entries;
@@ -147,8 +154,13 @@ MemCtrl::logRequest(BusState dir, RequestorID id, uint8_t _qos,
 }
 
 void
+// MemCtrl::logResponse(BusState dir, RequestorID id, uint8_t _qos,
+//                      Addr addr, uint64_t entries, double delay)
 MemCtrl::logResponse(BusState dir, RequestorID id, uint8_t _qos,
-                     Addr addr, uint64_t entries, double delay)
+                     Addr addr, uint64_t entries, double delay,
+                     uint8_t sneha_cpu_id)
+//Pravar
+
 {
     panic_if(!hasRequestor(id),
         "Logging response with invalid requestor\n");
@@ -164,6 +176,9 @@ MemCtrl::logResponse(BusState dir, RequestorID id, uint8_t _qos,
     if (dir == READ) {
         readQueueSizes[_qos] -= entries;
         totalReadQueueSize -= entries;
+        //Sneha
+        current_buffer_alloca_cpu[sneha_cpu_id] -= entries;
+        //Sneha
     } else if (dir == WRITE) {
         writeQueueSizes[_qos] -= entries;
         totalWriteQueueSize -= entries;
