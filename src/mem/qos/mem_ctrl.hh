@@ -70,6 +70,7 @@ namespace qos
 class Policy;
 class QueuePolicy;
 class TurnaroundPolicy;
+class FixedPriorityPolicy;    //Sneha
 
 /**
  * The qos::MemCtrl is a base class for Memory objects
@@ -223,7 +224,11 @@ class MemCtrl : public ClockedObject
                         uint64_t queue_entry_size, const PacketPtr pkt);
 
     using SimObject::schedule;
-    uint8_t schedule(RequestorID id, uint64_t data);
+    // uint8_t schedule(RequestorID id, uint64_t data);
+    //sneha
+      uint8_t schedule(RequestorID id, uint64_t data, int sneha_cpu_id);
+    //Sneha
+
     uint8_t schedule(const PacketPtr pkt);
 
     /**
@@ -510,7 +515,10 @@ MemCtrl::qosSchedule(std::initializer_list<Queues*> queues,
             if (requestor.first == pkt->requestorId())
                 continue;
 
-            uint8_t prio = schedule(requestor.first, 0);
+            // uint8_t prio = schedule(requestor.first, 0);
+            //sneha
+            uint8_t prio = schedule(requestor.first, 0, pkt->cpuID());
+            //Sneha
 
             if (qosPriorityEscalation) {
                 DPRINTF(QOS,

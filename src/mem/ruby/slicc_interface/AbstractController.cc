@@ -47,6 +47,9 @@
 #include "mem/ruby/system/Sequencer.hh"
 #include "sim/system.hh"
 
+
+#include "debug/SLICC_debug.hh"  
+
 namespace gem5
 {
 
@@ -286,6 +289,11 @@ AbstractController::serviceMemoryQueue()
             req_size));
     } else if (mem_msg->getType() == MemoryRequestType_MEMORY_READ) {
         pkt = Packet::createRead(req);
+        
+        
+        pkt->cpuID((*mem_msg).m_sneha_id.num);                            //Sneha
+        
+        
         uint8_t *newData = new uint8_t[req_size];
         pkt->dataDynamic(newData);
     } else {

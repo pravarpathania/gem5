@@ -41,6 +41,7 @@
 #include "mem/qos/q_policy.hh"
 #include "mem/qos/turnaround_policy.hh"
 #include "sim/core.hh"
+#include "mem/qos/policy_fixed_prio.hh" 
 
 namespace gem5
 {
@@ -64,6 +65,7 @@ MemCtrl::MemCtrl(const QoSMemCtrlParams &p)
     stats(*this),
     _system(p.system)
 {
+    std::cout << "Printing from qos_memctrl " << p.qos_policy << std::endl;
     // Set the priority policy
     if (policy) {
         policy->setMemCtrl(this);
@@ -214,10 +216,12 @@ MemCtrl::logResponse(BusState dir, RequestorID id, uint8_t _qos,
 }
 
 uint8_t
-MemCtrl::schedule(RequestorID id, uint64_t data)
+// MemCtrl::schedule(RequestorID id, uint64_t data)
+MemCtrl::schedule(RequestorID id, uint64_t data, int sneha_cpu_id)                //Sneha
 {
     if (policy) {
-        return policy->schedule(id, data);
+        // return policy->schedule(id, data);
+        return policy->schedule(id, data, sneha_cpu_id);          //Sneha
     } else {
         DPRINTF(QOS,
                 "qos::MemCtrl::schedule requestor id [%d] "
@@ -233,7 +237,8 @@ MemCtrl::schedule(const PacketPtr pkt)
     assert(pkt->req);
 
     if (policy) {
-        return schedule(pkt->req->requestorId(), pkt->getSize());
+        // return schedule(pkt->req->requestorId(), pkt->getSize());
+        return schedule(pkt->req->requestorId(), pkt->getSize(), pkt->cpuID()); //Sneha
     } else {
         DPRINTF(QOS, "qos::MemCtrl::schedule Packet received [Qv %d], "
                 "but QoS scheduler not initialized\n",

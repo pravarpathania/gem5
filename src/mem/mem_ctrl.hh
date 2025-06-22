@@ -271,6 +271,10 @@ class MemCtrl : public qos::MemCtrl
                 MemBackdoorPtr &backdoor) override;
 
         bool recvTimingReq(PacketPtr) override;
+         //Pravar
+        // bool canAllocateBuffer(uint8_t cpu_id, uint64_t pkt_count);
+        //
+
 
         AddrRangeList getAddrRanges() const override;
 
@@ -790,6 +794,24 @@ class MemCtrl : public qos::MemCtrl
 
     bool recvFunctionalLogic(PacketPtr pkt, MemInterface* mem_intr);
     Tick recvAtomicLogic(PacketPtr pkt, MemInterface* mem_intr);
+
+
+    using sneha_cpu_history = std::pair<int, double>;
+    std::vector<sneha_cpu_history> cpu_history;
+
+    //Sneha
+    // std::vector<std::pair<Tick, uint64_t>> packetHistory;  // To store packet arrival times and their IDs (or any other identifier)
+    std::vector<std::vector<Tick>> packetHistory; //pravar
+    
+    
+    Tick startTime = 0;  // To track the start of the 100ms interval
+    Tick intervalDuration = 100 * 1000000;  // 100ms interval in gem5 ticks
+    uint32_t num_cpus=64;
+    //Sneha
+
+    //Pravar
+    // virtual bool canAllocateBuffer(uint8_t cpu_id, uint64_t pkt_count);
+    //
 
 };
 

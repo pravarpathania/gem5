@@ -57,8 +57,10 @@ Policy::~Policy() {}
 uint8_t
 Policy::schedule(const PacketPtr pkt)
 {
+    std::cout << "Printing from policy.cc (schedule)" << std::endl;        //Sneha
     assert(pkt->req);
-    return schedule(pkt->req->requestorId(), pkt->getSize());
+    // return schedule(pkt->req->requestorId(), pkt->getSize());
+    return schedule(pkt->req->requestorId(), pkt->getSize(), pkt->cpuID()); //sneha
 }
 
 } // namespace qos

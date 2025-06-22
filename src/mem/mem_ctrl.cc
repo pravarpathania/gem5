@@ -272,10 +272,14 @@ MemCtrl::addToReadQueue(PacketPtr pkt,
 
             readQueue[mem_pkt->qosValue()].push_back(mem_pkt);
 
+            //orignal
             // log packet
             logRequest(MemCtrl::READ, pkt->requestorId(),
                        pkt->qosValue(), mem_pkt->addr, 1);
-
+            // Sneha
+            //  logRequest(MemCtrl::READ, pkt->requestorId(),
+            //            pkt->qosValue(), mem_pkt->addr, 1, pkt->cpuID());
+            // //Sneha
             mem_intr->readQueueSize++;
 
             // Update stats
@@ -406,6 +410,7 @@ MemCtrl::printQs() const
 bool
 MemCtrl::recvTimingReq(PacketPtr pkt)
 {
+
     // This is where we enter from the outside world
     DPRINTF(MemCtrl, "recvTimingReq: request %s addr %#x size %d\n",
             pkt->cmdString(), pkt->getAddr(), pkt->getSize());
@@ -1530,8 +1535,12 @@ bool
 MemCtrl::MemoryPort::recvTimingReq(PacketPtr pkt)
 {
     // pass it to the memory controller
-    return ctrl.recvTimingReq(pkt);
+    // return ctrl.recvTimingReq(pkt);
+     bool j = ctrl.recvTimingReq(pkt);
+    // std::cout << "mem/mem_ctrl.cc MemCtrlrecvTimingReq " << pkt->requestorId() << " " << pkt->cpuID() << " " << std::endl;       //Here, 0, 1, 2, 3, 4 gets printed
+    return j;
 }
+
 
 void
 MemCtrl::MemoryPort::disableSanityCheck()

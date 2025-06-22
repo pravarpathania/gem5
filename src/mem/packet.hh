@@ -404,6 +404,8 @@ class Packet : public Printable, public Extensible<Packet>
     // Quality of Service priority value
     uint8_t _qosValue;
 
+    int _sneha_cpu_id = -1;                      //Sneha Sept5, 2024
+
     // hardware transactional memory
 
     /**
@@ -767,7 +769,7 @@ class Packet : public Printable, public Extensible<Packet>
      * @return QoS priority value of the packet
      */
     inline uint8_t qosValue() const { return _qosValue; }
-
+    inline int cpuID() const { return _sneha_cpu_id; }
     /**
      * QoS Value setter
      * Interface for setting QoS priority value of the packet.
@@ -776,6 +778,9 @@ class Packet : public Printable, public Extensible<Packet>
      */
     inline void qosValue(const uint8_t qos_value)
     { _qosValue = qos_value; }
+
+    inline void cpuID(const int sneha_cpu_id)
+    { _sneha_cpu_id = sneha_cpu_id; }
 
     inline RequestorID requestorId() const { return req->requestorId(); }
 

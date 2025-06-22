@@ -82,7 +82,10 @@ FixedPriorityPolicy::initRequestorObj(const SimObject* requestor,
 }
 
 uint8_t
-FixedPriorityPolicy::schedule(const RequestorID id, const uint64_t data)
+// FixedPriorityPolicy::schedule(const RequestorID id, const uint64_t data)
+
+FixedPriorityPolicy::schedule(const RequestorID id, const uint64_t data, int sneha_cpu_id)
+//Sneha
 {
     // Reads a packet's RequestorID contained in its encapsulated request
     // if a match is found in the configured priority map, returns the

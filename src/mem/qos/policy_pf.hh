@@ -102,7 +102,10 @@ class PropFairPolicy : public Policy
      * @return QoS priority value
      */
     virtual uint8_t
-    schedule(const RequestorID id, const uint64_t pkt_size) override;
+    // schedule(const RequestorID id, const uint64_t pkt_size) override;
+    schedule(const RequestorID id, const uint64_t pkt_size, int sneha_cpu_id) override;
+    //Sneha
+    void initcpuIDsnehascore(int sneha_cpuID, double sneha_cpuIDscore);      //Sneha
 
   protected:
     template <typename Requestor>

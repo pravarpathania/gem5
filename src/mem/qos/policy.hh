@@ -106,8 +106,14 @@ class Policy : public SimObject
      * @param data data to schedule
      * @return QoS priority value
      */
-    virtual uint8_t schedule(const RequestorID requestor_id,
-                              const uint64_t data) = 0;
+
+     
+    // virtual uint8_t schedule(const RequestorID requestor_id,
+    //                           const uint64_t data) = 0;
+    //Sneha
+    virtual uint8_t schedule(const RequestorID requestor_id, const uint64_t data, int sneha_cpu_id) = 0;
+    //Sneha
+
 
     /**
      * Schedules a packet. Non virtual interface for the scheduling
@@ -128,7 +134,7 @@ std::pair<RequestorID, T>
 Policy::pair(Requestor requestor, T value)
 {
     auto id = memCtrl->system()->lookupRequestorId(requestor);
-
+    std::cout << "Sneha from pair in policy.hh" << std::endl;
     panic_if(id == Request::invldRequestorId,
              "Unable to find requestor %s\n", requestor);
 

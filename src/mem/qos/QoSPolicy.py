@@ -105,15 +105,25 @@ class QoSPropFairPolicy(QoSPolicy):
     cxx_exports = [
         PyBindMethod("initRequestorName"),
         PyBindMethod("initRequestorObj"),
+        PyBindMethod("initcpuIDsnehascore"),              #Sneha
+
     ]
 
     _requestor_scores = None
+    _cpuID_scores = []                  #Sneha
 
     def setInitialScore(self, request_port, score):
+
         if not self._requestor_scores:
             self._requestor_scores = []
 
         self._requestor_scores.append([request_port, score])
+
+
+    #Sneha
+    def setInitialcpuIDScore(self, cpuID, sneha_score):
+        self._cpuID_scores.append([cpuID, sneha_score])
+    #Sneha    
 
     def init(self):
         if not self._requestor_scores:
@@ -131,5 +141,15 @@ class QoSPropFairPolicy(QoSPolicy):
                     self.getCCObject().initRequestorObj(
                         request_port.getCCObject(), float(score)
                     )
+        #Sneha
+        if not self._cpuID_scores:
+            print("Error, use setInitialcpuIDScore to init cpu ID scores\n")
+            exit(1)
+        else:
+            for cpuprio in self._cpuID_scores:
+                cpu_num = cpuprio[0]
+                cpu_score = cpuprio[1]
+                self.initcpuIDsnehascore(cpu_num, cpu_score)
+        #Sneha
 
     weight = Param.Float(0.5, "Pf score weight")

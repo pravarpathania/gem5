@@ -77,6 +77,16 @@ PropFairPolicy::initRequestor(const Requestor requestor, const double score)
         "by the maximum number of priorities\n");
 }
 
+
+
+void
+PropFairPolicy::initcpuIDsnehascore(int sneha_cpuID, double sneha_cpuIDscore)
+{
+
+    // sneha_history.push_back(std::make_pair(sneha_cpuID, sneha_cpuIDscore));
+
+}
+
 void
 PropFairPolicy::initRequestorName(const std::string requestor, const double score)
 {
@@ -97,7 +107,9 @@ PropFairPolicy::updateScore(
 }
 
 uint8_t
-PropFairPolicy::schedule(const RequestorID pkt_id, const uint64_t pkt_size)
+// PropFairPolicy::schedule(const RequestorID pkt_id, const uint64_t pkt_size)
+PropFairPolicy::schedule(const RequestorID pkt_id, const uint64_t pkt_size, int sneha_cpu_id)
+//Sneha
 {
     auto sort_pred =
     [] (const RequestorHistory& lhs, const RequestorHistory& rhs)

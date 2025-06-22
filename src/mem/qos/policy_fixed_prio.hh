@@ -97,7 +97,9 @@ class FixedPriorityPolicy : public Policy
      * @param data data to schedule
      * @return QoS priority value
      */
-    virtual uint8_t schedule(const RequestorID, const uint64_t) override;
+    // virtual uint8_t schedule(const RequestorID, const uint64_t) override;
+    virtual uint8_t schedule(const RequestorID, const uint64_t, int sneha_cpu_id) override;
+    //Sneha
 
   protected:
     /** Default fixed priority value for non-listed requestors */
