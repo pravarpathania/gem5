@@ -17,6 +17,8 @@ cd gem5
 
 
 2. Switching between branches
+
+
 Use the following to change branches:
 git checkout dev        # switch to development branch
 git checkout stable     # switch to stable branch
