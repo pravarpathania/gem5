@@ -67,3 +67,12 @@ git push origin stable --force
 - **Do not commit directly to `stable`** unless you're force-pushing
 - **Always test thoroughly** before pushing to `stable`
 - The `--no-verify` flag bypasses gem5's formatting hooks, which can be useful during prototyping but should be used carefully
+
+## Repository Structure
+- **MFDFA_gem5** has the MFDFA functions etc
+- **configs/qos** has test.py (SE mode) and test_fs.py scripts.
+- The scripts requires changing kernel runtime setting for performance evaluation: use the command:
+```bash
+sudo sh -c "echo 1 > /proc/sys/kernel/perf_event_paranoid"
+```
+to do this before running.
