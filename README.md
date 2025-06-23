@@ -25,6 +25,7 @@ Use the following commands to change branches:
 ```bash
 git checkout dev        # Switch to development branch
 git checkout stable     # Switch to stable branch
+git push origin (branch) # add the correct branch name while pushing
 ```
 
 ### 3. Making Commits
