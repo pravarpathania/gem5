@@ -455,16 +455,31 @@ MemCtrl::recvTimingReq(PacketPtr pkt)
         }
 
         static bool path_added = false;
-        if (!path_added) {
+        //orignal
+        // if (!path_added) {
+        //     try {
+        //         py::module sys = py::module::import("sys");
+        //         sys.attr("path").attr("append")("/home/pravar/MFDFA_gem5");
+        //         path_added = true;
+        //     } catch (const std::exception &e) {
+        //         std::cerr << "Failed to add path to sys.path: " << e.what() << std::endl;
+        //         return false;
+        //     }
+        // }
+         if (!path_added) {
             try {
                 py::module sys = py::module::import("sys");
-                sys.attr("path").attr("append")("/home/pravar/MFDFA_gem5");
+                
+                // Option A: Use relative path from gem5 build directory
+                sys.attr("path").attr("append")("../MFDFA_gem5");
                 path_added = true;
             } catch (const std::exception &e) {
                 std::cerr << "Failed to add path to sys.path: " << e.what() << std::endl;
                 return false;
             }
         }
+
+
         try {
             // Import the Python module and function
             py::module py_module = py::module::import("MFDFA_on_gtrace");
