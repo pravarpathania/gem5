@@ -284,6 +284,7 @@ AbstractController::serviceMemoryQueue()
     PacketPtr pkt;
     if (mem_msg->getType() == MemoryRequestType_MEMORY_WB) {
         pkt = Packet::createWrite(req);
+        pkt->cpuID((*mem_msg).m_sneha_id.num); //sneha
         pkt->allocate();
         pkt->setData(mem_msg->m_DataBlk.getData(getOffset(mem_msg->m_addr),
             req_size));

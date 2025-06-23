@@ -67,7 +67,108 @@ class SEBinaryWorkload:
         process is added to all cores as the workload. Therefore, despite allowing
         for multi-core setups, multi-program workloads are not presently supported.
     """
+# ORIGNAL
+    # def set_se_binary_workload(
+    #     self,
+    #     binary: BinaryResource,
+    #     exit_on_work_items: bool = True,
+    #     stdin_file: Optional[FileResource] = None,
+    #     stdout_file: Optional[Path] = None,
+    #     stderr_file: Optional[Path] = None,
+    #     env_list: Optional[List[str]] = None,
+    #     arguments: List[str] = [],
+    #     checkpoint: Optional[Union[Path, CheckpointResource]] = None,
+    # ) -> None:
+    #     """Set up the system to run a specific binary.
 
+    #     **Limitations**
+    #     * Dynamically linked executables are partially supported when the host
+    #       ISA and the simulated ISA are the same.
+
+    #     :param binary: The resource encapsulating the binary to be run.
+    #     :param exit_on_work_items: Whether the simulation should exit on work
+    #                                items. ``True`` by default.
+    #     :param stdin_file: The input file for the binary
+    #     :param stdout_file: The output file for the binary
+    #     :param stderr_file: The error output file for the binary
+    #     :param env_list: The environment variables defined for the binary
+    #     :param arguments: The input arguments for the binary
+    #     :param checkpoint: The checkpoint directory. Used to restore the
+    #                        simulation to that checkpoint.
+    #     """
+
+    #     # We assume this this is in a multiple-inheritance setup with an
+    #     # Abstract board. This function will not work otherwise.
+    #     assert isinstance(self, AbstractBoard)
+
+    #     if self.is_workload_set():
+    #         warn("Workload has been set more than once!")
+    #     self.set_is_workload_set(True)
+
+    #     # If we are setting a workload of this type, we need to run as a
+    #     # SE-mode simulation.
+    #     self._set_fullsystem(False)
+
+    #     binary_path = binary.get_local_path()
+    #     self.workload = SEWorkload.init_compatible(binary_path)
+
+    #     process = Process()
+    #     process.executable = binary_path
+    #     process.cmd = [binary_path] + arguments
+    #     if stdin_file is not None:
+    #         process.input = stdin_file.get_local_path()
+    #     if stdout_file is not None:
+    #         process.output = stdout_file.as_posix()
+    #     if stderr_file is not None:
+    #         process.errout = stderr_file.as_posix()
+    #     if env_list is not None:
+    #         process.env = env_list
+
+    #     if any(
+    #         core.is_kvm_core() for core in self.get_processor().get_cores()
+    #     ):
+    #         # Running KVM in SE mode requires special flags to be set for the
+    #         # process.
+    #         self.m5ops_base = max(0xFFFF0000, self.get_memory().get_size())
+    #         process.kvmInSE = True
+    #         process.useArchPT = True
+
+    #     if isinstance(self.get_processor(), SwitchableProcessor):
+    #         # This is a hack to get switchable processors working correctly in
+    #         # SE mode. The "get_cores" API for processors only gets the current
+    #         # switched-in cores and, in most cases, this is what the script
+    #         # required. In the case there are switched-out cores via the
+    #         # SwitchableProcessor, we sometimes need to apply things to ALL
+    #         # cores (switched-in or switched-out). In this case we have an
+    #         # `__all_cores` function. Here we must apply the process to every
+    #         # core.
+    #         #
+    #         # A better API for this which avoids `isinstance` checks would be
+    #         # welcome.
+    #         for core in self.get_processor()._all_cores():
+    #             core.set_workload(process)
+    #     else:
+    #         for core in self.get_processor().get_cores():
+    #             core.set_workload(process)
+
+    #     # Set whether to exit on work items for the se_workload
+    #     self.exit_on_work_items = exit_on_work_items
+
+    #     # Here we set `self._checkpoint`. This is then used by the
+    #     # Simulator module to setup checkpoints.
+    #     if checkpoint:
+    #         if isinstance(checkpoint, Path):
+    #             self._checkpoint = checkpoint
+    #         elif isinstance(checkpoint, AbstractResource):
+    #             self._checkpoint = Path(checkpoint.get_local_path())
+    #         else:
+    #             raise Exception(
+    #                 "The checkpoint must be None, Path, or "
+    #                 "AbstractResource."
+    #             )
+
+
+    #Sets a new instance of the same binary on each core
     def set_se_binary_workload(
         self,
         binary: BinaryResource,
@@ -76,34 +177,33 @@ class SEBinaryWorkload:
         stdout_file: Optional[Path] = None,
         stderr_file: Optional[Path] = None,
         env_list: Optional[List[str]] = None,
-        arguments: List[str] = [],
+        arguments: Optional[List[str]] = None,
         checkpoint: Optional[Union[Path, CheckpointResource]] = None,
     ) -> None:
+        if arguments is None:
+            arguments = []
+        
         """Set up the system to run a specific binary.
 
         **Limitations**
         * Dynamically linked executables are partially supported when the host
-          ISA and the simulated ISA are the same.
+        ISA and the simulated ISA are the same.
 
         :param binary: The resource encapsulating the binary to be run.
         :param exit_on_work_items: Whether the simulation should exit on work
-                                   items. ``True`` by default.
+                                items. ``True`` by default.
         :param stdin_file: The input file for the binary
         :param stdout_file: The output file for the binary
         :param stderr_file: The error output file for the binary
         :param env_list: The environment variables defined for the binary
         :param arguments: The input arguments for the binary
         :param checkpoint: The checkpoint directory. Used to restore the
-                           simulation to that checkpoint.
+                        simulation to that checkpoint.
         """
 
-        # We assume this this is in a multiple-inheritance setup with an
+        # We assume this is in a multiple-inheritance setup with an
         # Abstract board. This function will not work otherwise.
         assert isinstance(self, AbstractBoard)
-
-        if self.is_workload_set():
-            warn("Workload has been set more than once!")
-        self.set_is_workload_set(True)
 
         # If we are setting a workload of this type, we need to run as a
         # SE-mode simulation.
@@ -112,44 +212,31 @@ class SEBinaryWorkload:
         binary_path = binary.get_local_path()
         self.workload = SEWorkload.init_compatible(binary_path)
 
-        process = Process()
-        process.executable = binary_path
-        process.cmd = [binary_path] + arguments
-        if stdin_file is not None:
-            process.input = stdin_file.get_local_path()
-        if stdout_file is not None:
-            process.output = stdout_file.as_posix()
-        if stderr_file is not None:
-            process.errout = stderr_file.as_posix()
-        if env_list is not None:
-            process.env = env_list
+        # Create a list of processes (one for each core)
+        processes = []
+        for core_index, core in enumerate(self.get_processor().get_cores()):
+            process = Process(pid=100+core_index)
+            process.executable = binary_path
+            process.cmd = [binary_path] + arguments
+            process_pid = process.pid
+            print(f"Creating process for core {core_index}, assigning PID {process_pid}")
 
-        if any(
-            core.is_kvm_core() for core in self.get_processor().get_cores()
-        ):
-            # Running KVM in SE mode requires special flags to be set for the
-            # process.
-            self.m5ops_base = max(0xFFFF0000, self.get_memory().get_size())
-            process.kvmInSE = True
-            process.useArchPT = True
+            if stdin_file is not None:
+                process.input = stdin_file.get_local_path()
+            if stdout_file is not None:
+                process.output = stdout_file.as_posix()
+            if stderr_file is not None:
+                process.errout = stderr_file.as_posix()
+            if env_list is not None:
+                process.env = env_list
 
-        if isinstance(self.get_processor(), SwitchableProcessor):
-            # This is a hack to get switchable processors working correctly in
-            # SE mode. The "get_cores" API for processors only gets the current
-            # switched-in cores and, in most cases, this is what the script
-            # required. In the case there are switched-out cores via the
-            # SwitchableProcessor, we sometimes need to apply things to ALL
-            # cores (switched-in or switched-out). In this case we have an
-            # `__all_cores` function. Here we must apply the process to every
-            # core.
-            #
-            # A better API for this which avoids `isinstance` checks would be
-            # welcome.
-            for core in self.get_processor()._all_cores():
-                core.set_workload(process)
-        else:
-            for core in self.get_processor().get_cores():
-                core.set_workload(process)
+            # Add the created process to the list
+            processes.append(process)
+
+        # Assign each process to the corresponding core
+        for core_index, core in enumerate(self.get_processor().get_cores()):
+            print(f"Debug: Assigning process to core {core_index}")
+            core.set_workload(processes[core_index])
 
         # Set whether to exit on work items for the se_workload
         self.exit_on_work_items = exit_on_work_items
@@ -166,6 +253,7 @@ class SEBinaryWorkload:
                     "The checkpoint must be None, Path, or "
                     "AbstractResource."
                 )
+
 
     def set_se_simpoint_workload(
         self,

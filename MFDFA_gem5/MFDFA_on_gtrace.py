@@ -5,13 +5,34 @@ from scipy import signal
 import matplotlib.pyplot as plt
 from scipy import stats
 from scipy.interpolate import CubicSpline
-from MFDFA import MFDFA  # Assuming the MFDFA package is installed correctly
+# from MFDFA import MFDFA  # Assuming the MFDFA package is installed correctly
 import os
 import time
 
 # Paths for custom modules and data
-sys.path.insert(0, '/home/pravar/MFDFA_gem5')
-sys.path.insert(1, '/home/pravar/MFDFA_gem5/MFDFA')
+# sys.path.insert(0, '/home/pravar/MFDFA_gem5')
+# sys.path.insert(1, '/home/pravar/MFDFA_gem5/MFDFA')
+
+# # Ensure the graphs directory exists
+# graphs_dir = '/home/pravar/MFDFA_gem5/graphs'
+# os.makedirs(graphs_dir, exist_ok=True)
+
+
+# Determine directories relative to this script
+script_dir = os.path.dirname(os.path.abspath(__file__))
+root_dir = script_dir  # MFDFA_gem5 is the root for this module
+mfd_package_dir = os.path.join(root_dir, 'MFDFA')
+
+# Insert relative paths into sys.path for module resolution
+sys.path.insert(0, root_dir)
+sys.path.insert(1, mfd_package_dir)
+
+# Ensure the graphs directory exists
+graphs_dir = os.path.join(root_dir, 'graphs')
+os.makedirs(graphs_dir, exist_ok=True)
+
+# Import the MFDFA class from the local package
+from MFDFA import MFDFA
 
 # Constants
 mew_5000_15000 = 59750.6584644
@@ -19,10 +40,6 @@ control_bool_5000_15000 = False
 
 # Buffer initialization
 buffer = [0] * 64
-
-# Ensure the graphs directory exists
-graphs_dir = '/home/pravar/MFDFA_gem5/graphs'
-os.makedirs(graphs_dir, exist_ok=True)
 
 def mfdfa(process_data, m, mew, router):
     # Lag and q configuration
