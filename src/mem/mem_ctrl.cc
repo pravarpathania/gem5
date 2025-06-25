@@ -70,7 +70,7 @@ MemCtrl::MemCtrl(const MemCtrlParams &p) :
     respondEvent([this] {processRespondEvent(dram, respQueue,
                          respondEvent, retryRdReq); }, name()),
     dram(p.dram),
-    readBufferSize(dram->readBufferSize),
+    readBufferSize(dram->readBufferSize+64),
     writeBufferSize(dram->writeBufferSize),
     writeHighThreshold(writeBufferSize * p.write_high_thresh_perc / 100.0),
     writeLowThreshold(writeBufferSize * p.write_low_thresh_perc / 100.0),
@@ -304,6 +304,10 @@ MemCtrl::addToReadQueue(PacketPtr pkt,
                        pkt->qosValue(), mem_pkt->addr, 1, pkt->cpuID());
             // //Sneha
             mem_intr->readQueueSize++;
+            //Pravar-get buffer sizes
+            std::cout << "=== Read Queue Usage Update ===" << std::endl;
+            std::cout << "Read Buffer Max Size (readBufferSize): " << readBufferSize << std::endl;
+            std::cout << "totalReadQueueSize: " << totalReadQueueSize << std::endl;
 
             // Update stats
             stats.avgRdQLen = totalReadQueueSize + respQueue.size();
