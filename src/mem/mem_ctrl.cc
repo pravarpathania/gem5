@@ -70,7 +70,9 @@ MemCtrl::MemCtrl(const MemCtrlParams &p) :
     respondEvent([this] {processRespondEvent(dram, respQueue,
                          respondEvent, retryRdReq); }, name()),
     dram(p.dram),
-    readBufferSize(dram->readBufferSize+64),
+    // readBufferSize(dram->readBufferSize+64),
+    readBufferSize(dram->readBufferSize),
+
     writeBufferSize(dram->writeBufferSize),
     writeHighThreshold(writeBufferSize * p.write_high_thresh_perc / 100.0),
     writeLowThreshold(writeBufferSize * p.write_low_thresh_perc / 100.0),
@@ -169,18 +171,28 @@ MemCtrl::recvAtomicBackdoor(PacketPtr pkt, MemBackdoorPtr &backdoor)
 //Pravar
 bool
 MemCtrl::canAllocateBuffer(uint8_t cpu_id, uint64_t pkt_count) {
-    // if (current_buffer_alloca_cpu[cpu_id] + pkt_count > max_buffer_alloca_cpu[cpu_id]) {
-    //     DPRINTF(MemCtrl, "Buffer allocation failed for CPU %d: requested %lu, "
-    //                      "current %u, max %u\n",
-    //                      cpu_id, pkt_count,
-    //                      current_buffer_alloca_cpu[cpu_id],
-    //                      max_buffer_alloca_cpu[cpu_id]);
-    //     return false;
-    // }
-    // current_buffer_alloca_cpu[cpu_id] += pkt_count;
-    // DPRINTF(MemCtrl, "Buffer allocation successful for CPU %d: requested %lu, "
-    //                  "new current %u\n",
-    //                  cpu_id, pkt_count, current_buffer_alloca_cpu[cpu_id]);
+    // Validate CPU ID
+    if (cpu_id >= num_cpus) {
+        DPRINTF(MemCtrl, "Invalid CPU ID %d for buffer allocation check\n", cpu_id);
+        return false;
+    }
+    
+    // Check if allocation would exceed MFDFA-derived limit
+    if (current_buffer_alloca_cpu[cpu_id] + pkt_count > max_buffer_alloca_cpu[cpu_id]) {
+        DPRINTF(MemCtrl, "MFDFA buffer limit exceeded for CPU %d: "
+                         "requested %lu, current %u, MFDFA limit %u\n",
+                         cpu_id, pkt_count,
+                         current_buffer_alloca_cpu[cpu_id],
+                         max_buffer_alloca_cpu[cpu_id]);
+        return false;
+    }
+    
+    DPRINTF(MemCtrl, "MFDFA buffer allocation check passed for CPU %d: "
+                     "requested %lu, current %u, limit %u\n",
+                     cpu_id, pkt_count, 
+                     current_buffer_alloca_cpu[cpu_id],
+                     max_buffer_alloca_cpu[cpu_id]);
+    
     return true;
 }
 //Pravar
@@ -581,19 +593,56 @@ MemCtrl::recvTimingReq(PacketPtr pkt)
             stats.writeReqs++;
             stats.bytesWrittenSys += size;
         }
-    } else {
+    } 
+    // else {
+    //     assert(pkt->isRead());
+    //     assert(size != 0);
+    //     if (readQueueFull(pkt_count)) {
+    //         DPRINTF(MemCtrl, "Read queue full, not accepting\n");
+    //         // remember that we have to retry this port
+    //         retryRdReq = true;
+    //         stats.numRdRetry++;
+    //         return false;
+    //     } else {
+    //         if (!addToReadQueue(pkt, pkt_count, dram)) {
+    //             // If we are not already scheduled to get a request out of the
+    //             // queue, do so now
+    //             if (!nextReqEvent.scheduled()) {
+    //                 DPRINTF(MemCtrl, "Request scheduled immediately\n");
+    //                 schedule(nextReqEvent, curTick());
+    //             }
+    //         }
+    //         stats.readReqs++;
+    //         stats.bytesReadSys += size;
+    //     }
+    // }
+    else {
+        // This is a read request - apply MFDFA throttling
         assert(pkt->isRead());
         assert(size != 0);
+
+        // MFDFA Buffer Check: Check if adding this request would exceed the limit
+        if (current_buffer_alloca_cpu[pkt->cpuID()] + pkt_count > max_buffer_alloca_cpu[pkt->cpuID()]) {
+            DPRINTF(MemCtrl, "MFDFA throttling for CPU %d: current allocation (%d) + request (%d) "
+                             "would exceed max allowed (%d); rejecting read request\n",
+                    pkt->cpuID(), current_buffer_alloca_cpu[pkt->cpuID()], 
+                    pkt_count, max_buffer_alloca_cpu[pkt->cpuID()]);
+            retryRdReq = true;  // Flag that a retry is necessary
+            stats.numRdRetry++;
+            // Schedule a retry event with a small delay to avoid deadlock
+            if (!nextReqEvent.scheduled())
+                schedule(nextReqEvent, curTick() + 1);
+            return false;
+        }
+
+        // Next, check if the read queue is full
         if (readQueueFull(pkt_count)) {
             DPRINTF(MemCtrl, "Read queue full, not accepting\n");
-            // remember that we have to retry this port
-            retryRdReq = true;
+            retryRdReq = true;  // Flag that a retry is necessary
             stats.numRdRetry++;
             return false;
         } else {
             if (!addToReadQueue(pkt, pkt_count, dram)) {
-                // If we are not already scheduled to get a request out of the
-                // queue, do so now
                 if (!nextReqEvent.scheduled()) {
                     DPRINTF(MemCtrl, "Request scheduled immediately\n");
                     schedule(nextReqEvent, curTick());

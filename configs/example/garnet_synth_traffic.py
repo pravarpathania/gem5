@@ -46,6 +46,7 @@ config_root = os.path.dirname(config_path)
 m5_root = os.path.dirname(config_root)
 
 parser = argparse.ArgumentParser()
+
 Options.addNoISAOptions(parser)
 
 parser.add_argument(
@@ -120,6 +121,48 @@ parser.add_argument(
                         Set to -1 to inject randomly in all vnets.",
 )
 
+# NEW ARGUMENTS for enhanced injection control
+parser.add_argument(
+    "--rng-seed",
+    type=int,
+    default=0,
+    help="Base seed for random number generator. \
+                        Each CPU will get a unique seed = base_seed + cpu_id * 1000. \
+                        This ensures different but reproducible traffic patterns per CPU.",
+)
+
+parser.add_argument(
+    "--manual-injection",
+    action="store_true",
+    default=False,
+    help="Enable manual injection mode. When enabled, packets are only \
+                        injected via explicit method calls, not probabilistically. \
+                        Allows precise control over packet injection timing.",
+)
+
+parser.add_argument(
+    "--initial-burst",
+    type=int,
+    default=0,
+    help="Number of packets to inject immediately at simulation start \
+                        (only works with --manual-injection). Default: 0",
+)
+
+parser.add_argument(
+    "--burst-interval",
+    type=int,
+    default=-1,
+    help="Inject burst every N cycles (only works with --manual-injection). \
+                        Set to -1 to disable periodic bursts. Default: -1",
+)
+
+parser.add_argument(
+    "--burst-size",
+    type=int,
+    default=10,
+    help="Number of packets per burst when using --burst-interval. Default: 10",
+)
+
 #
 # Add the ruby specific and protocol specific options
 #
@@ -127,6 +170,7 @@ Ruby.define_options(parser)
 
 args = parser.parse_args()
 
+# Create CPU traffic generators with enhanced parameters
 cpus = [
     GarnetSyntheticTraffic(
         num_packets_max=args.num_packets_max,
@@ -138,17 +182,31 @@ cpus = [
         inj_vnet=args.inj_vnet,
         precision=args.precision,
         num_dest=args.num_dirs,
+        # NEW PARAMETERS
+        rng_seed=args.rng_seed,           # Each CPU gets unique seed
+        manual_injection=args.manual_injection,  # Manual vs automatic mode
     )
     for i in range(args.num_cpus)
 ]
 
+# Print configuration information
+print("=== Traffic Generator Configuration ===")
+print(f"Number of CPUs: {args.num_cpus}")
+print(f"Traffic type: {args.synthetic}")
+print(f"Injection rate: {args.injectionrate}")
+print(f"RNG base seed: {args.rng_seed}")
+print(f"Manual injection: {args.manual_injection}")
+if args.manual_injection:
+    print(f"Initial burst: {args.initial_burst} packets")
+    if args.burst_interval > 0:
+        print(f"Periodic bursts: {args.burst_size} packets every {args.burst_interval} cycles")
+print("========================================")
+
 # create the desired simulated system
 system = System(cpu=cpus, mem_ranges=[AddrRange(args.mem_size)])
 
-
 # Create a top-level voltage domain and clock domain
 system.voltage_domain = VoltageDomain(voltage=args.sys_voltage)
-
 system.clk_domain = SrcClockDomain(
     clock=args.sys_clock, voltage_domain=system.voltage_domain
 )
@@ -168,6 +226,34 @@ for ruby_port in system.ruby._cpu_ports:
     cpus[i].test = ruby_port.in_ports
     i += 1
 
+# Manual injection setup and scheduling
+if args.manual_injection:
+    def setup_manual_injection():
+        """Setup manual injection patterns"""
+        
+        # Initial burst injection
+        if args.initial_burst > 0:
+            print(f"Setting up initial burst of {args.initial_burst} packets per CPU")
+            for cpu_id, cpu in enumerate(cpus):
+                cpu.injectPackets(args.initial_burst)
+                print(f"  CPU {cpu_id}: Injected {args.initial_burst} packets")
+        
+        # Periodic burst injection
+        if args.burst_interval > 0:
+            print(f"Setting up periodic bursts: {args.burst_size} packets every {args.burst_interval} cycles")
+            for cycle in range(args.burst_interval, args.sim_cycles, args.burst_interval):
+                for cpu_id, cpu in enumerate(cpus):
+                    cpu.injectPacketAtTime(cycle, args.burst_size)
+                    print(f"  CPU {cpu_id}: Scheduled {args.burst_size} packets at cycle {cycle}")
+    
+    # Schedule the manual injection setup to run after instantiation
+    def delayed_injection_setup():
+        setup_manual_injection()
+        print("Manual injection setup complete")
+    
+    # Set up delayed injection after instantiation
+    injection_event = m5.Event.create(delayed_injection_setup, "Manual injection setup")
+
 # -----------------------
 # run simulation
 # -----------------------
@@ -181,7 +267,18 @@ m5.ticks.setGlobalFrequency("1ps")
 # instantiate configuration
 m5.instantiate()
 
+# Execute manual injection setup if enabled
+if args.manual_injection:
+    print("Executing manual injection setup...")
+    setup_manual_injection()
+
 # simulate until program terminates
 exit_event = m5.simulate(args.abs_max_tick)
 
 print("Exiting @ tick", m5.curTick(), "because", exit_event.getCause())
+
+# Print final statistics
+print("\n=== Final Statistics ===")
+for i, cpu in enumerate(cpus):
+    print(f"CPU {i}: Generated traffic with seed {args.rng_seed + i * 1000}")
+print("========================")

@@ -42,34 +42,15 @@ board = X86Board(
     clk_freq="3GHz", processor=processor, memory=memory, cache_hierarchy=cache
 )
 
-# -------------------------
-# 4. Simple hello world binary instead of full OS
-# -------------------------
-# Use a simple hello world binary for testing the NoC
-# board.set_se_binary_workload(binary=obtain_resource("x86-hello64-static"))
 
+# test
+test_path = "/home/pravar/gem5/configs/qos/workloads/test/memtest"
+test_binary = BinaryResource(local_path=test_path)
 
-cjpeg_path = "/home/pravar/gem5/configs/qos/workloads/jpeg/jpeg-6a/cjpeg"
-cjpeg = BinaryResource(local_path=cjpeg_path)
-input_ppm = "/home/pravar/gem5/configs/qos/workloads/jpeg/input_small.ppm"
-
-# Use the correct arguments from runme_small.sh
+# From runme_small.sh: dijkstra_small input.dat > output_small.dat
 board.set_se_binary_workload(
-    binary=cjpeg,
-    arguments=["-dct", "int", "-progressive", "-opt", "-outfile", "output_small_encode.jpeg", input_ppm]
+    binary=test_binary,
 )
-
-
-# # For Dijkstra small
-# dijkstra_path = "/home/pravar/gem5/configs/qos/workloads/dijkstra/dijkstra_small"
-# dijkstra_binary = BinaryResource(local_path=dijkstra_path)
-# input_file = "/home/pravar/gem5/configs/qos/workloads/dijkstra/input.dat"
-
-# # From runme_small.sh: dijkstra_small input.dat > output_small.dat
-# board.set_se_binary_workload(
-#     binary=dijkstra_binary,
-#     arguments=[input_file]
-# )
 
 # -------------------------
 # 5. Run

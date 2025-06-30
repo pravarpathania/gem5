@@ -1,6 +1,7 @@
 #include <stdio.h>
 
-#define NUM_NODES                          100
+// #define NUM_NODES                          100
+#define NUM_NODES                          10
 #define NONE                               9999
 
 struct _NODE
