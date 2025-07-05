@@ -36,6 +36,6 @@ configs/dram/lowp_sweep.cfg
 .vscode
 typings
 .DS_Store
-output1.txt
-output2.txt
-output3.txt
+out1.txt
+out2.txt
+out3.txt

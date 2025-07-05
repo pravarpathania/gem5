@@ -49,14 +49,14 @@
 
 namespace gem5
 {
-
+class GarnetSyntheticTraffic;//Pravar
 namespace ruby
 {
 
 class FaultModel;
-
 namespace garnet
 {
+
 
 class NetworkLink;
 class CreditLink;
@@ -81,6 +81,16 @@ class Router : public BasicRouter, public Consumer
                     std::vector<NetDest>& routing_table_entry,
                     int link_weight, CreditLink *credit_link,
                     uint32_t consumerVcs);
+
+    //Pravar
+    // Traffic generator feedback control methods
+    void setTrafficGenerator(GarnetSyntheticTraffic* generator);
+    
+    /**
+     * Monitor congestion and apply feedback control to injection rate
+     */
+    void checkCongestion();
+    //Pravar
 
     Cycles get_pipe_stages(){ return m_latency; }
     uint32_t get_num_vcs()       { return m_num_vcs; }
@@ -147,6 +157,8 @@ class Router : public BasicRouter, public Consumer
     uint32_t m_virtual_networks, m_vc_per_vnet, m_num_vcs;
     uint32_t m_bit_width;
     GarnetNetwork *m_network_ptr;
+    
+    GarnetSyntheticTraffic* m_traffic_generator; // Pravar
 
     RoutingUnit routingUnit;
     SwitchAllocator switchAllocator;

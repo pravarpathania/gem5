@@ -39,6 +39,9 @@
 #include "mem/ruby/network/garnet/NetworkLink.hh"
 #include "mem/ruby/network/garnet/OutputUnit.hh"
 
+//Pravar 
+#include "cpu/testers/garnet_synthetic_traffic/GarnetSyntheticTraffic.hh"
+
 namespace gem5
 {
 
@@ -49,11 +52,17 @@ namespace garnet
 {
 
 Router::Router(const Params &p)
-  : BasicRouter(p), Consumer(this), m_latency(p.latency),
-    m_virtual_networks(p.virt_nets), m_vc_per_vnet(p.vcs_per_vnet),
-    m_num_vcs(m_virtual_networks * m_vc_per_vnet), m_bit_width(p.width),
-    m_network_ptr(nullptr), routingUnit(this), switchAllocator(this),
-    crossbarSwitch(this)
+//   : BasicRouter(p), Consumer(this), m_latency(p.latency),
+//     m_virtual_networks(p.virt_nets), m_vc_per_vnet(p.vcs_per_vnet),
+//     m_num_vcs(m_virtual_networks * m_vc_per_vnet), m_bit_width(p.width),
+//     m_network_ptr(nullptr), routingUnit(this), switchAllocator(this),
+//     crossbarSwitch(this)
+//pravar
+    : BasicRouter(p), Consumer(this), m_latency(p.latency),
+        m_virtual_networks(p.virt_nets), m_vc_per_vnet(p.vcs_per_vnet),
+        m_num_vcs(m_virtual_networks * m_vc_per_vnet), m_bit_width(p.width),
+        m_network_ptr(nullptr), routingUnit(this), switchAllocator(this),
+        crossbarSwitch(this), m_traffic_generator(nullptr) 
 {
     m_input_unit.clear();
     m_output_unit.clear();
@@ -94,6 +103,8 @@ Router::wakeup()
 
     // Switch Traversal
     crossbarSwitch.wakeup();
+    //Pravar
+    checkCongestion();
 }
 
 void
@@ -309,6 +320,72 @@ Router::functionalWrite(Packet *pkt)
     }
 
     return num_functional_writes;
+}
+
+//pravar
+void
+Router::setTrafficGenerator(GarnetSyntheticTraffic* generator)
+{
+    m_traffic_generator = generator;
+    DPRINTF(RubyNetwork, "Router %d connected to traffic generator\n", m_id);
+}
+void
+Router::checkCongestion()
+{
+    // Only perform congestion control if we have an associated generator
+    if (!m_traffic_generator) {
+        return;
+    }
+
+    // Calculate congestion metric based on buffer activity
+    double total_buffer_activity = 0.0;
+    int num_vnets = m_virtual_networks;
+    
+    // Sum up buffer read activity across all input units and virtual networks
+    for (int i = 0; i < m_input_unit.size(); i++) {
+        for (int vnet = 0; vnet < num_vnets; vnet++) {
+            // Use buffer read activity as congestion indicator
+            total_buffer_activity += m_input_unit[i]->get_buf_read_activity(vnet);
+        }
+    }
+    
+    // Normalize congestion level based on recent activity
+    // Higher activity indicates more congestion
+    // You can adjust this threshold based on your network characteristics
+    double activity_threshold = 100.0; // Activity level considered as "high congestion"
+    double congestion_level = total_buffer_activity / activity_threshold;
+    
+    // Cap congestion level at 1.0 (100% congested)
+    if (congestion_level > 1.0) {
+        congestion_level = 1.0;
+    }
+    
+    // Simple linear feedback control
+    // Reduce injection rate proportionally to congestion level
+    double current_rate = m_traffic_generator->getInjectionRate();
+    
+    // Apply congestion-based rate reduction
+    // When congestion_level = 0: no reduction
+    // When congestion_level = 1: reduce by 50%
+    double reduction_factor = 1.0 - (congestion_level * 0.5);
+    double target_rate = current_rate * reduction_factor;
+    
+    // Ensure minimum injection rate (10% of original rate)
+    double original_rate = 0.1; // You might want to store the original rate
+    double min_rate = original_rate * 0.1;
+    if (target_rate < min_rate) {
+        target_rate = min_rate;
+    }
+    
+    // Only update if there's a significant change (avoid unnecessary updates)
+    double rate_change_threshold = 0.01; // 1% change threshold
+    if (abs(target_rate - current_rate) > rate_change_threshold) {
+        m_traffic_generator->setInjectionRate(target_rate);
+        
+        DPRINTF(RubyNetwork, 
+                "Router %d: activity=%.1f, congestion=%.3f, rate: %.3f -> %.3f\n",
+                m_id, total_buffer_activity, congestion_level, current_rate, target_rate);
+    }
 }
 
 } // namespace garnet
