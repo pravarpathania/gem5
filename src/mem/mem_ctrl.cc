@@ -594,55 +594,19 @@ MemCtrl::recvTimingReq(PacketPtr pkt)
             stats.bytesWrittenSys += size;
         }
     } 
-    // else {
-    //     assert(pkt->isRead());
-    //     assert(size != 0);
-    //     if (readQueueFull(pkt_count)) {
-    //         DPRINTF(MemCtrl, "Read queue full, not accepting\n");
-    //         // remember that we have to retry this port
-    //         retryRdReq = true;
-    //         stats.numRdRetry++;
-    //         return false;
-    //     } else {
-    //         if (!addToReadQueue(pkt, pkt_count, dram)) {
-    //             // If we are not already scheduled to get a request out of the
-    //             // queue, do so now
-    //             if (!nextReqEvent.scheduled()) {
-    //                 DPRINTF(MemCtrl, "Request scheduled immediately\n");
-    //                 schedule(nextReqEvent, curTick());
-    //             }
-    //         }
-    //         stats.readReqs++;
-    //         stats.bytesReadSys += size;
-    //     }
-    // }
     else {
-        // This is a read request - apply MFDFA throttling
         assert(pkt->isRead());
         assert(size != 0);
-
-        // MFDFA Buffer Check: Check if adding this request would exceed the limit
-        if (current_buffer_alloca_cpu[pkt->cpuID()] + pkt_count > max_buffer_alloca_cpu[pkt->cpuID()]) {
-            DPRINTF(MemCtrl, "MFDFA throttling for CPU %d: current allocation (%d) + request (%d) "
-                             "would exceed max allowed (%d); rejecting read request\n",
-                    pkt->cpuID(), current_buffer_alloca_cpu[pkt->cpuID()], 
-                    pkt_count, max_buffer_alloca_cpu[pkt->cpuID()]);
-            retryRdReq = true;  // Flag that a retry is necessary
-            stats.numRdRetry++;
-            // Schedule a retry event with a small delay to avoid deadlock
-            if (!nextReqEvent.scheduled())
-                schedule(nextReqEvent, curTick() + 1);
-            return false;
-        }
-
-        // Next, check if the read queue is full
         if (readQueueFull(pkt_count)) {
             DPRINTF(MemCtrl, "Read queue full, not accepting\n");
-            retryRdReq = true;  // Flag that a retry is necessary
+            // remember that we have to retry this port
+            retryRdReq = true;
             stats.numRdRetry++;
             return false;
         } else {
             if (!addToReadQueue(pkt, pkt_count, dram)) {
+                // If we are not already scheduled to get a request out of the
+                // queue, do so now
                 if (!nextReqEvent.scheduled()) {
                     DPRINTF(MemCtrl, "Request scheduled immediately\n");
                     schedule(nextReqEvent, curTick());
@@ -652,6 +616,44 @@ MemCtrl::recvTimingReq(PacketPtr pkt)
             stats.bytesReadSys += size;
         }
     }
+    
+    //try throttle
+    // else {
+    //     // This is a read request - apply MFDFA throttling
+    //     assert(pkt->isRead());
+    //     assert(size != 0);
+
+    //     // MFDFA Buffer Check: Check if adding this request would exceed the limit
+    //     if (current_buffer_alloca_cpu[pkt->cpuID()] + pkt_count > max_buffer_alloca_cpu[pkt->cpuID()]) {
+    //         DPRINTF(MemCtrl, "MFDFA throttling for CPU %d: current allocation (%d) + request (%d) "
+    //                          "would exceed max allowed (%d); rejecting read request\n",
+    //                 pkt->cpuID(), current_buffer_alloca_cpu[pkt->cpuID()], 
+    //                 pkt_count, max_buffer_alloca_cpu[pkt->cpuID()]);
+    //         retryRdReq = true;  // Flag that a retry is necessary
+    //         stats.numRdRetry++;
+    //         // Schedule a retry event with a small delay to avoid deadlock
+    //         if (!nextReqEvent.scheduled())
+    //             schedule(nextReqEvent, curTick() + 1);
+    //         return false;
+    //     }
+
+    //     // Next, check if the read queue is full
+    //     if (readQueueFull(pkt_count)) {
+    //         DPRINTF(MemCtrl, "Read queue full, not accepting\n");
+    //         retryRdReq = true;  // Flag that a retry is necessary
+    //         stats.numRdRetry++;
+    //         return false;
+    //     } else {
+    //         if (!addToReadQueue(pkt, pkt_count, dram)) {
+    //             if (!nextReqEvent.scheduled()) {
+    //                 DPRINTF(MemCtrl, "Request scheduled immediately\n");
+    //                 schedule(nextReqEvent, curTick());
+    //             }
+    //         }
+    //         stats.readReqs++;
+    //         stats.bytesReadSys += size;
+    //     }
+    // }
 
     return true;
 }

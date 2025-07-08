@@ -46,7 +46,7 @@ board = X86Board(
 # 4. Simple hello world binary instead of full OS
 # -------------------------
 # Use a simple hello world binary for testing the NoC
-# board.set_se_binary_workload(binary=obtain_resource("x86-hello64-static"))
+board.set_se_binary_workload(binary=obtain_resource("x86-hello64-static"))
 
 
 # cjpeg_path = "/home/pravar/gem5/configs/qos/workloads/jpeg/jpeg-6a/cjpeg"
@@ -61,15 +61,15 @@ board = X86Board(
 
 
 # # For Dijkstra small
-dijkstra_path = "/home/pravar/gem5/configs/qos/workloads/dijkstra/dijkstra_small"
-dijkstra_binary = BinaryResource(local_path=dijkstra_path)
-input_file = "/home/pravar/gem5/configs/qos/workloads/dijkstra/input.dat"
+# dijkstra_path = "/home/pravar/gem5/configs/qos/workloads/dijkstra/dijkstra_small"
+# dijkstra_binary = BinaryResource(local_path=dijkstra_path)
+# input_file = "/home/pravar/gem5/configs/qos/workloads/dijkstra/input.dat"
 
-# From runme_small.sh: dijkstra_small input.dat > output_small.dat
-board.set_se_binary_workload(
-    binary=dijkstra_binary,
-    arguments=[input_file]
-)
+# # From runme_small.sh: dijkstra_small input.dat > output_small.dat
+# board.set_se_binary_workload(
+#     binary=dijkstra_binary,
+#     arguments=[input_file]
+# )
 
 # -------------------------
 # 5. Run
