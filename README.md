@@ -1,6 +1,4 @@
-# Custom gem5 Simulator with QoS and 8x8 Mesh XY
-
-This repository contains a custom gem5 simulator implementation with Quality of Service (QoS) features and 8x8 mesh XY routing.
+# SRC Intermittent computing branch
 
 
 ## Repository Structure
